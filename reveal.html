@@ -33,7 +33,7 @@
   /* lobby */
   #names { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2vw; max-width: 80vw; }
   .nm { position: relative; font: inherit; font-weight: 600; font-size: 2vw; padding: 1.6vh 2.4vw; border-radius: 1.2vw; cursor: pointer; color: var(--text);
-    background: rgba(255, 255, 255, .08); border: 2px solid rgba(255, 255, 255, .2); transition: transform .15s, background .15s, border-color .15s, box-shadow .2s; }
+    background: rgba(8, 16, 30, .72); border: 2px solid rgba(255, 255, 255, .22); backdrop-filter: blur(6px); transition: transform .15s, background .15s, border-color .15s, box-shadow .2s; }
   .nm:hover { transform: translateY(-4px) scale(1.04); border-color: var(--gold); }
   .nm.done { opacity: .35; text-decoration: line-through; }
   .nm.next { border-color: var(--gold); background: rgba(245, 196, 81, .18); box-shadow: 0 0 40px rgba(245, 196, 81, .55); animation: glow 1.4s ease-in-out infinite; }
@@ -84,7 +84,7 @@
   #nextBtn { position: fixed; right: 3vw; bottom: 4vh; font-size: 1.8vw; }
   #keys { position: fixed; left: 50%; transform: translateX(-50%); bottom: 1.2vh; font-size: 1vw; color: rgba(255, 255, 255, .35); white-space: nowrap; }
   #keys b { color: rgba(255, 255, 255, .6); border: 1px solid rgba(255, 255, 255, .3); border-radius: .3vw; padding: 0 .4vw; margin: 0 .2vw; }
-  #demoTag { position: fixed; left: 2vw; top: 2vh; font-size: 1.1vw; padding: .5vh 1vw; border-radius: 99px; background: rgba(229, 72, 77, .25); border: 1px solid var(--red); color: #ffd0d2; }
+  #demoTag { position: fixed; left: 2vw; bottom: 1vh; font-size: 1.1vw; padding: .5vh 1vw; border-radius: 99px; background: rgba(229, 72, 77, .25); border: 1px solid var(--red); color: #ffd0d2; }
 </style>
 </head>
 <body>
@@ -236,7 +236,7 @@ const ornaments = [];
     const m = new THREE.Mesh(new THREE.SphereGeometry(.13, 10, 8), new THREE.MeshStandardMaterial({ color: cols[i % 5], emissive: cols[i % 5], emissiveIntensity: 1 }));
     m.position.set(Math.cos(a) * r, y, Math.sin(a) * r); m.userData.ph = rand(0, 6); tree.add(m); ornaments.push(m);
   }
-  tree.position.set(-7.5, -3.6, -7); tree.scale.setScalar(1.15); scene.add(tree);
+  tree.position.set(-10.5, -3.6, -8); tree.scale.setScalar(1.15); scene.add(tree);
 }
 // floating gift boxes for ambience
 const gifts = [];
@@ -327,6 +327,7 @@ function resize() {
   const x0 = -halfW + 2 * halfW * .49, x1 = halfW - .9;
   area = { x0, x1, y0: -halfH + 1.6, y1: halfH * .12, cx: (x0 + x1) / 2 };
   reel.position.set(area.cx, halfH - REEL_R - 1.1, 0);
+  reel.lookAt(camBase);
 }
 addEventListener('resize', resize); resize();
 
@@ -415,7 +416,8 @@ function renderLobby() {
     startTurn(b.dataset.id);
   });
   const acts = [];
-  if (!revealed.size) { $('#lobbyHint').textContent = 'Nobody has gone yet. Let the wheel pick who starts!'; acts.push('<button class="btn" id="spinFirst">🎡 Spin for the first turn</button>'); }
+  if (!revealed.size && suggested) { $('#lobbyHint').textContent = `🎉 ${byId.get(suggested).name} goes first! Tap your name.`; acts.push('<button class="btn ghost" id="spinFirst">🎡 Spin again</button>'); }
+  else if (!revealed.size) { $('#lobbyHint').textContent = 'Nobody has gone yet. Let the wheel pick who starts!'; acts.push('<button class="btn" id="spinFirst">🎡 Spin for the first turn</button>'); }
   else if (!left.length) { $('#lobbyHint').textContent = 'Everyone has revealed! 🎉'; acts.push('<button class="btn" id="toFinal">🏆 Show the results</button>'); }
   else $('#lobbyHint').textContent = suggested ? `${byId.get(suggested).name} was just revealed, so they go next. ${left.length} left.` : `${left.length} left to reveal.`;
   $('#lobbyActions').innerHTML = acts.join('');
