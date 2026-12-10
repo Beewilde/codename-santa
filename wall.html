@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wishlist Wall · Codename: Santa</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎅</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+<style> main { max-width: 1100px; } </style>
+</head>
+<body>
+<main>
+  <section class="hero" style="padding-bottom:0">
+    <div class="big-emoji">🎁</div>
+    <h1 class="xmas">The Wishlist Wall</h1>
+    <p>Every wish, no names. Can you guess whose is whose?</p>
+    <div class="chips" style="justify-content:center" id="chips"></div>
+  </section>
+  <div id="wall" class="wall" style="margin-top:22px"><div class="spinner"></div></div>
+</main>
+<script type="module">
+import { rpc, nav, snow, esc, peso, $ } from './assets/api.js';
+nav('wall.html'); snow();
+try {
+  const [list, info] = await Promise.all([rpc('wall'), rpc('public_info')]);
+  $('#chips').innerHTML = `<span class="chip">🎄 ${list.length} wishlist${list.length === 1 ? '' : 's'}</span>
+    <span class="chip gold">💸 ${peso(info.budget_min)} – ${peso(info.budget_max)}</span>`;
+  $('#wall').innerHTML = list.length ? list.map((w, i) => `
+    <article class="wcard" style="animation-delay:${i * 60}ms">
+      <div class="muted" style="font-size:13px">Codename</div>
+      <h3>${esc(w.codename)}</h3>
+      <ol>${w.wishes.map((x) => `<li>${esc(x.text)}${x.link ? ` <a href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">🔗 link</a>` : ''}</li>`).join('')}</ol>
+    </article>`).join('')
+    : `<div class="card center" style="grid-column:1/-1"><p>No wishlists yet. <a href="join.html">Be the first to join!</a></p></div>`;
+} catch (e) {
+  $('#wall').innerHTML = `<div class="card">⚠️ ${esc(e.message)}</div>`;
+}
+</script>
+</body>
+</html>

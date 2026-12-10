@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Codename: Santa 🎅 Family Gift Exchange</title>
+<meta name="description" content="Our family's secret Christmas gift exchange. Join, write your wishlist, and wait for reveal night!">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎅</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main>
+  <section class="hero">
+    <div class="big-emoji">🎄</div>
+    <h1 class="xmas">Codename: Santa</h1>
+    <p>Our family's secret gift exchange. Nobody knows who picked them, and nobody knows who they picked… until reveal night.</p>
+    <div class="countdown" id="cd"></div>
+    <p class="muted" id="revealWhen" style="margin-top:8px"></p>
+  </section>
+
+  <div class="card gold center" id="stepCard">
+    <div class="spinner"></div>
+  </div>
+
+  <div class="card">
+    <h2>📦 Gifts ready</h2>
+    <p class="muted" id="trackerText">Loading…</p>
+    <div class="bar"><i id="trackerBar" style="width:0"></i></div>
+    <div class="tracker" id="tracker"></div>
+  </div>
+
+  <div class="card">
+    <div class="chips" id="facts"></div>
+    <div id="prizeBox" class="hidden" style="margin-top:14px">
+      <h3>🏆 Guess-your-Santa prize</h3>
+      <p id="prize" style="margin:0"></p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>How it works</h2>
+    <ol style="line-height:1.6;padding-left:20px;margin:0">
+      <li><b>Join</b> with your name, a 4-digit PIN and at least 3 wishes.</li>
+      <li>Your wishlist goes on the <b>Wall</b> under a secret codename. Even you won't know it.</li>
+      <li>After the <b>draw</b>, open <b>My Mission</b> to see the codename you're buying for.</li>
+      <li>Ask your codename anonymous questions, and guess who your Santa is.</li>
+      <li>Tag your gift with the <b>codename only</b> and bring it on reveal night!</li>
+    </ol>
+  </div>
+</main>
+
+<script type="module">
+import { rpc, nav, snow, countdown, peso, fmtDate, esc, $ } from './assets/api.js';
+nav('index.html'); snow();
+
+try {
+  const info = await rpc('public_info');
+  countdown($('#cd'), info.reveal_at);
+  $('#revealWhen').textContent = 'Reveal night: ' + fmtDate(info.reveal_at);
+
+  const closed = info.phase !== 'registration' || new Date(info.reg_close_at) < new Date();
+  const step = {
+    registration: closed
+      ? `<h2>Registration is closed</h2><p class="muted">The draw happens soon. Missed it? Message the admin.</p><a class="btn" href="wall.html">🎁 See the Wishlist Wall</a>`
+      : `<h2>Registration is open!</h2><p class="muted">Join before <b>${fmtDate(info.reg_close_at)}</b>.</p>
+         <div class="btn-row"><a class="btn" href="join.html">📝 Join the exchange</a><a class="btn ghost" href="wall.html">🎁 See the Wall</a></div>`,
+    locked: `<h2>Registration is closed 🔒</h2><p class="muted">The draw is coming. Get ready!</p><a class="btn" href="wall.html">🎁 See the Wishlist Wall</a>`,
+    drawn: `<h2>The draw is done! 🎲</h2><p class="muted">Your secret mission is waiting.</p><a class="btn" href="mission.html">🕵️ Open My Mission</a>`,
+    reveal: `<h2>It's reveal night! ✨</h2><p class="muted">Gather around the TV and bring your gift.</p>`,
+  }[info.phase];
+  $('#stepCard').innerHTML = step;
+
+  const n = info.count, b = info.bought;
+  $('#trackerText').textContent = info.phase === 'drawn' || info.phase === 'reveal'
+    ? `${b} of ${n} gifts are bought and ready.`
+    : `${n} ${n === 1 ? 'person has' : 'people have'} joined so far. Gift tracking starts after the draw.`;
+  $('#trackerBar').style.width = n ? (b / n * 100) + '%' : '0';
+  $('#tracker').innerHTML = Array.from({ length: n }, (_, i) => `<span class="${i < b ? 'on' : ''}">🎁</span>`).join('');
+
+  $('#facts').innerHTML = `
+    <span class="chip gold">💸 Budget ${peso(info.budget_min)} – ${peso(info.budget_max)}</span>
+    <span class="chip">👥 ${n} joined</span>
+    <span class="chip">📝 Join until ${fmtDate(info.reg_close_at)}</span>`;
+  if (info.prize) { $('#prizeBox').classList.remove('hidden'); $('#prize').textContent = info.prize; }
+} catch (e) {
+  $('#stepCard').innerHTML = `<p>⚠️ ${esc(e.message)}</p>`;
+}
+</script>
+</body>
+</html>
