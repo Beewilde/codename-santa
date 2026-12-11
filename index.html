@@ -7,6 +7,7 @@
 <meta name="description" content="Our family's secret Christmas gift exchange. Join, write your wishlist, and wait for reveal night!">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎅</text></svg>">
 <link rel="stylesheet" href="assets/style.css">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
 </head>
 <body>
 <main>
@@ -18,6 +19,8 @@
     <p class="muted" id="revealWhen" style="margin-top:8px"></p>
   </section>
 
+  <div class="scene-gap"></div>
+  <p class="tap-hint">👆 tap the house</p>
   <div class="card gold center" id="stepCard">
     <div class="spinner"></div>
   </div>
@@ -47,11 +50,14 @@
       <li>Tag your gift with the <b>codename only</b> and bring it on reveal night!</li>
     </ol>
   </div>
+  <p class="foot-link"><a href="admin.html">🛠 Admin</a></p>
 </main>
 
 <script type="module">
-import { rpc, nav, snow, countdown, peso, fmtDate, esc, $ } from './assets/api.js';
-nav('index.html'); snow();
+import { rpc, nav, countdown, peso, fmtDate, esc, $ } from './assets/api.js';
+import { houseScene } from './assets/scene.js';
+nav('index.html');
+try { houseScene('home', { intro: true }); } catch (e) { console.warn('3D unavailable', e); }
 
 try {
   const info = await rpc('public_info');

@@ -31,6 +31,11 @@
   </form>
 
   <section id="panel" class="hidden">
+    <div class="card">
+      <h2>🧭 What to do, step by step</h2>
+      <ol class="guide" id="guide"></ol>
+      <button class="btn ghost small" id="copyLink" style="margin-top:12px">🔗 Copy the family link</button>
+    </div>
     <div class="card gold">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
         <h2 style="margin:0">Phase: <span id="phase"></span></h2>
@@ -40,7 +45,7 @@
       <div class="btn-row" id="phaseBtns"></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="peopleCard">
       <h2>👥 People (<span id="count">0</span>)</h2>
       <div class="tbl-wrap"><table class="tbl">
         <thead><tr><th>Name</th><th>Wishes</th><th>Bought</th><th>Guessed</th><th>Absent</th><th></th></tr></thead>
@@ -57,7 +62,7 @@
       <button class="btn" id="rSave">Register</button>
     </div>
 
-    <div class="card">
+    <div class="card" id="settingsCard">
       <h2>⚙️ Settings</h2>
       <div class="btn-row">
         <div style="flex:1 1 160px"><label>Budget min (₱)</label><input id="sMin" type="number" min="0"></div>
@@ -69,7 +74,7 @@
       <button class="btn" id="sSave" style="margin-top:16px">Save settings</button>
     </div>
 
-    <div class="card">
+    <div class="card" id="revealCard">
       <h2>📺 Reveal Stage</h2>
       <p class="muted" style="margin-top:0">Open on the laptop connected to the TV, press F11 for fullscreen.</p>
       <div class="btn-row">
@@ -123,6 +128,16 @@ async function load() {
   $('#phaseBtns').querySelectorAll('button').forEach((x) => x.onclick = () => act(x.dataset.act, n));
 
   $('#count').textContent = n;
+  const ph = st.phase, order = { registration: 0, locked: 1, drawn: 2, reveal: 3 }[ph];
+  const steps = [
+    ['Set the dates, budget and prize', 'Registration deadline and reveal night time.', '#settingsCard', false],
+    ['Share the link and wait for everyone', `${n} joined so far. Use the button below to copy the link. Need 3+ people.`, '#peopleCard', n >= 3 && order >= 1],
+    ['Lock registration', 'Stops new sign-ups. You can still add someone yourself.', '#phaseBtns', order >= 1],
+    ['Run the draw', 'Everyone then sees their secret mission on My Mission.', '#phaseBtns', order >= 2],
+    ['Open reveal night', 'On the day, open it here, then launch the Reveal Stage on the TV.', '#revealCard', order >= 3],
+  ];
+  const cur = steps.findIndex((x) => !x[3]);
+  $('#guide').innerHTML = steps.map((x, i) => `<li class="${x[3] ? 'done' : i === cur ? 'now' : ''}"><b class="n">${x[3] ? '✓' : i + 1}</b><a href="${x[2]}" style="color:inherit;text-decoration:none"><b>${x[0]}</b><small>${x[1]}</small></a></li>`).join('');
   const yes = '<span class="ok">✔</span>', no = '<span class="no">—</span>';
   $('#people').innerHTML = s.people.map((p) => `<tr>
     <td><b>${esc(p.name)}</b></td><td>${p.wishes}</td><td>${p.gift_bought ? yes : no}</td><td>${p.guessed ? yes : no}</td>
@@ -156,6 +171,7 @@ function act(a, n) {
 }
 
 $('#refresh').onclick = load;
+$('#copyLink').onclick = async () => { const u = new URL('index.html', location.href).href; try { await navigator.clipboard.writeText(u); toast('Link copied 📋'); } catch { prompt('Copy this link:', u); } };
 $('#sSave').onclick = () => call('admin_save_settings', { p: {
   budget_min: +$('#sMin').value, budget_max: +$('#sMax').value,
   reg_close_at: new Date($('#sClose').value).toISOString(), reveal_at: new Date($('#sReveal').value).toISOString(), prize: $('#sPrize').value.trim(),

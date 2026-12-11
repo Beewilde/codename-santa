@@ -6,9 +6,11 @@
 <title>Join · Codename: Santa</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎅</text></svg>">
 <link rel="stylesheet" href="assets/style.css">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
 </head>
 <body>
 <main>
+  <div class="scene-gap" style="height:12vh"></div>
   <section class="hero" style="padding-bottom:0">
     <div class="big-emoji">📝</div>
     <h1 class="xmas">Join the exchange</h1>
@@ -46,8 +48,10 @@
 </main>
 
 <script type="module">
-import { rpc, nav, snow, session, toast, wishEditor, peso, $ } from './assets/api.js';
-nav('join.html'); snow();
+import { rpc, nav, session, toast, wishEditor, peso, esc, $ } from './assets/api.js';
+import { houseScene } from './assets/scene.js';
+nav('join.html');
+let scene = null; try { scene = houseScene('join'); } catch (e) { console.warn('3D unavailable', e); }
 
 const editor = wishEditor($('#wishes'));
 try {
@@ -68,7 +72,11 @@ $('#form').addEventListener('submit', async (ev) => {
   try {
     const r = await rpc('register', { p_name: name, p_pin: pin, p_wishes: wishes });
     session.set({ id: r.id, name: r.name, pin });
-    location.href = 'mission.html?joined=1';
+    const ov = document.createElement('div'); ov.id = 'env';
+    ov.innerHTML = `<div class="env"><div class="back"></div><div class="letter">Dear Santa 🎅<br><span style="font-weight:400">${esc(r.name)}'s wishlist is ready!</span></div><div class="front"></div><div class="flap"></div><div class="seal">🎄</div></div><p>Sealed! Sending it to the Wish Wall…</p>`;
+    document.body.appendChild(ov); scene && scene.go('wall'); setTimeout(() => scene && scene.pulse(), 3000);
+    setTimeout(() => { location.href = 'wall.html?new=1'; }, 4300);
+    return;
   } catch (e) {
     toast(e.message, 'err');
     btn.disabled = false; btn.textContent = '🎁 Submit my wishlist';
