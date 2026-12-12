@@ -755,6 +755,7 @@ export async function createVillage({ canvas, labelsEl, onSelect, labels }) {
     start() { introT0 = performance.now(); if (reduce) builders.forEach((o) => { o.visible = true; }); },
     get introLength() { return reduce ? 0 : 3400; },
     focus, setWall, setMembers, setGifts, playDraw, bounce, resetView,
+    setZoom(z) { ctl.zoomT = z; }, // >1 = further away (used by the walkthrough)
     setInset(x, y) { inset.x = x; inset.y = y; },
     hint(k) { hintKey = k; },
     // where a building is on screen right now (for DOM animations that fly into the scene)

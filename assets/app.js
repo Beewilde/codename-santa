@@ -1,6 +1,7 @@
 // Codename: Santa — one page. The 3D village is the menu; each building opens a panel.
 import { rpc, session, toast, esc, peso, fmtDate, countdown, wishEditor, $, $$ } from './api.js';
 import { renderAdmin } from './admin-panel.js';
+import { startTour, tourSeen, tourOpen } from './tour.js';
 
 const SPOTS = {
   join: { title: 'Join the exchange', label: 'Join', emoji: '📮' },
@@ -111,6 +112,7 @@ const RENDER = {
         <li>Ask your codename questions anonymously, and guess who your Santa is.</li>
         <li>Tag your gift with the <b>codename only</b> and bring it on reveal night.</li>
       </ol>
+      <button class="btn ghost block" data-tour>▶ Play the walkthrough</button>
       <p class="foot">Running the exchange? <a href="#admin" data-go="admin">Open admin</a> (or tap the snowman).</p>`;
     cdTimer = countdown($('#cdBig'), info.reveal_at);
   },
@@ -259,7 +261,16 @@ function sparkle(x, y) {
 }
 
 // delegated "go to" buttons inside the panel
-$('#sheetBody').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) { e.preventDefault(); go(b.dataset.go); } });
+$('#sheetBody').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-go]'); if (b) { e.preventDefault(); go(b.dataset.go); }
+  if (e.target.closest('[data-tour]')) openTour();
+});
+// the walkthrough: close any panel first, then let the tour drive the camera
+function openTour() {
+  if (tourOpen()) return;
+  const begin = () => startTour({ village, info, regOpen: regOpen(), joined: !!session.get(), go });
+  if (current) { go(null); setTimeout(begin, 350); } else begin();
+}
 
 // ---------- mission panel (login + secret target) ----------
 async function renderMission(el) {
@@ -348,6 +359,7 @@ $$('#dock button').forEach((b) => { b.onclick = () => go(current === b.dataset.k
 $('#sheetClose').onclick = () => go(null);
 $('#brand').onclick = () => go(null);
 $('#cdPill').onclick = () => go('info');
+$('#helpBtn').onclick = openTour;
 
 const status = $('#loadStatus');
 const lines = ['Unwrapping the village…', 'Hanging the parol…', 'Pinning up the wishlists…', 'Lighting the lanterns…'];
@@ -383,6 +395,7 @@ setTimeout(() => {
     $('#labels').classList.remove('hide');
     const h = location.hash.slice(1);
     if (SPOTS[h]) route(h);
+    else if (!tourSeen()) setTimeout(openTour, reduce ? 0 : 900); // first visit: show how it works
   }, later);
 }, reduce ? 0 : 450);
 // refresh numbers every minute so the lanterns and gifts stay current
