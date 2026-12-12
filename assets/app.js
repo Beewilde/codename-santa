@@ -180,7 +180,9 @@ const RENDER = {
         const r = await rpc('register', { p_name: name, p_pin: pin, p_wishes: wishes });
         session.set({ id: r.id, name: r.name, pin });
         go(null);
-        if (village) await village.sendLetter();
+        await new Promise((res) => setTimeout(res, 150)); // let the panel close first
+        village && village.focus('wall');
+        await foldAndFly(r.name, wishes);
         await loadData().catch(() => {});
         syncVillage();
         toast(`Done, ${r.name}! Your wishlist is on the Wish Wall.`);
@@ -211,6 +213,50 @@ const adminCtx = {
     }
   },
 };
+
+// ---------- wishlist letter: folds into thirds, gets sealed, flies onto the Wish Wall ----------
+async function foldAndFly(name, wishes) {
+  if (reduce) return;
+  const st = document.createElement('div'); st.className = 'fold-stage'; st.setAttribute('aria-hidden', 'true');
+  st.innerHTML = `<div class="fly"><div class="letter">
+      <div class="lp top"><div class="face"><b class="dear">Dear Santa,</b><span class="hint-l">here's my wishlist</span></div><div class="back"></div></div>
+      <div class="lp mid"><div class="face"><ol>${wishes.slice(0, 5).map((w) => `<li>${esc(w.text)}</li>`).join('')}${wishes.length > 5 ? `<li>…and ${wishes.length - 5} more</li>` : ''}</ol></div><div class="back"></div></div>
+      <div class="lp bot"><div class="face"><span class="love">Love,</span><b class="sig">${esc(name)}</b></div><div class="back"></div></div>
+      <div class="env"><div class="env-body"></div><div class="env-flap"></div>
+        <svg class="seal" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#c8202e"/><circle cx="50" cy="50" r="38" fill="none" stroke="#ff6b77" stroke-width="3"/><polygon points="50,18 58,40 82,40 63,54 70,78 50,64 30,78 37,54 18,40 42,40" fill="#ffc340"/></svg></div>
+    </div></div>`;
+  document.body.appendChild(st);
+  const fly = $('.fly', st), letter = $('.letter', st);
+  const go2 = (el, kf, o) => el.animate(kf, { fill: 'forwards', easing: 'cubic-bezier(.55,0,.25,1)', ...o }).finished;
+  await go2(fly, [{ transform: 'translateY(40vh) scale(.6) rotateX(30deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,1.3,.4,1)' });
+  await new Promise((r) => setTimeout(r, 450));
+  await go2($('.lp.bot', st), [{ transform: 'rotateX(0)' }, { transform: 'rotateX(180deg) translateZ(-1px)' }], { duration: 520 });
+  await go2($('.lp.top', st), [{ transform: 'rotateX(0)' }, { transform: 'rotateX(-180deg) translateZ(-2px)' }], { duration: 520 });
+  letter.classList.add('sealing'); // envelope fades in around the folded letter
+  await new Promise((r) => setTimeout(r, 380));
+  st.querySelectorAll('.lp').forEach((p) => { p.style.visibility = 'hidden'; }); // folded paper is inside the envelope now
+  await go2($('.env-flap', st), [{ transform: 'rotateX(180deg)' }, { transform: 'rotateX(0)' }], { duration: 420 });
+  await go2($('.seal', st), [{ transform: 'translateZ(4px) scale(2.4) rotate(-40deg)', opacity: 0 }, { transform: 'translateZ(4px) scale(.9)', opacity: 1, offset: 0.7 }, { transform: 'translateZ(4px) scale(1)', opacity: 1 }], { duration: 380, easing: 'ease-out' });
+  letter.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(4px)' }, { transform: 'translateY(0)' }], { duration: 160 });
+  await new Promise((r) => setTimeout(r, 300));
+  // fly along a curve to the board's spot on screen, leaving a trail of sparkles
+  const box = fly.getBoundingClientRect(), cx = box.left + box.width / 2, cy = box.top + box.height / 2;
+  const to = village ? village.screenPos('wall') : { x: innerWidth / 2, y: innerHeight * 0.3 };
+  const dx = to.x - cx, dy = to.y - cy, lift = -Math.min(260, innerHeight * 0.3);
+  const kf = []; for (let i = 0; i <= 12; i++) { const u = i / 12, x = dx * u, y = dy * u + lift * 4 * u * (1 - u);
+    kf.push({ transform: `translate(${x}px, ${y}px) rotate(${-14 + u * 380}deg) scale(${1 - u * 0.86})`, opacity: u > 0.92 ? 0 : 1 }); }
+  const trail = setInterval(() => { const b = fly.getBoundingClientRect(); sparkle(b.left + b.width / 2, b.top + b.height / 2); }, 45);
+  await go2(fly, kf, { duration: 1150, easing: 'cubic-bezier(.45,0,.35,1)' });
+  clearInterval(trail);
+  village && village.celebrate('wall');
+  st.remove();
+}
+function sparkle(x, y) {
+  const s = document.createElement('i'); s.className = 'spark';
+  s.style.left = x + (Math.random() - 0.5) * 30 + 'px'; s.style.top = y + (Math.random() - 0.5) * 30 + 'px';
+  s.style.setProperty('--h', ['#ffd36b', '#ffffff', '#ff7ad9', '#7dffb2'][Math.floor(Math.random() * 4)]);
+  document.body.appendChild(s); setTimeout(() => s.remove(), 900);
+}
 
 // delegated "go to" buttons inside the panel
 $('#sheetBody').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) { e.preventDefault(); go(b.dataset.go); } });
