@@ -3,94 +3,59 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Codename: Santa 🎅 Family Gift Exchange</title>
-<meta name="description" content="Our family's secret Christmas gift exchange. Join, write your wishlist, and wait for reveal night!">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎅</text></svg>">
-<link rel="stylesheet" href="assets/style.css">
+<title>Codename: Santa · Family Gift Exchange</title>
+<meta name="description" content="Our family's secret Christmas gift exchange. Join, hang your wishlist on the Wish Wall, and wait for reveal night.">
+<meta name="theme-color" content="#101a3a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><polygon points='50,4 61,38 96,38 68,59 79,94 50,73 21,94 32,59 4,38 39,38' fill='%23ffc340'/><polygon points='50,4 61,38 50,50' fill='%23ffd977'/><polygon points='50,50 68,59 79,94' fill='%23e0a020'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap">
+<link rel="stylesheet" href="assets/village.css">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js">
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
 </head>
 <body>
-<main>
-  <section class="hero">
-    <div class="big-emoji">🎄</div>
-    <h1 class="xmas">Codename: Santa</h1>
-    <p>Our family's secret gift exchange. Nobody knows who picked them, and nobody knows who they picked… until reveal night.</p>
-    <div class="countdown" id="cd"></div>
-    <p class="muted" id="revealWhen" style="margin-top:8px"></p>
-  </section>
+<canvas id="village" aria-hidden="true"></canvas>
+<div id="labels" class="labels hide"></div>
 
-  <div class="scene-gap"></div>
-  <p class="tap-hint">👆 tap the house</p>
-  <div class="card gold center" id="stepCard">
-    <div class="spinner"></div>
-  </div>
-
-  <div class="card">
-    <h2>📦 Gifts ready</h2>
-    <p class="muted" id="trackerText">Loading…</p>
-    <div class="bar"><i id="trackerBar" style="width:0"></i></div>
-    <div class="tracker" id="tracker"></div>
-  </div>
-
-  <div class="card">
-    <div class="chips" id="facts"></div>
-    <div id="prizeBox" class="hidden" style="margin-top:14px">
-      <h3>🏆 Guess-your-Santa prize</h3>
-      <p id="prize" style="margin:0"></p>
+<!-- Loader: a 3D gift box that unwraps into the village -->
+<div id="loader" role="status" aria-live="polite">
+  <div class="gift-stage">
+    <div class="gift">
+      <div class="lid"><i class="f t"></i><i class="f fr"></i><i class="f bk"></i><i class="f l"></i><i class="f r"></i><span class="bow"><b></b><b></b></span></div>
+      <div class="box"><i class="f fr"></i><i class="f bk"></i><i class="f l"></i><i class="f r"></i><i class="f bt"></i></div>
     </div>
+    <div class="gift-shadow"></div>
   </div>
+  <p class="load-title">Codename: Santa</p>
+  <p class="load-status" id="loadStatus">Unwrapping the village…</p>
+</div>
 
-  <div class="card">
-    <h2>How it works</h2>
-    <ol style="line-height:1.6;padding-left:20px;margin:0">
-      <li><b>Join</b> with your name, a 4-digit PIN and at least 3 wishes.</li>
-      <li>Your wishlist goes on the <b>Wall</b> under a secret codename. Even you won't know it.</li>
-      <li>After the <b>draw</b>, open <b>My Mission</b> to see the codename you're buying for.</li>
-      <li>Ask your codename anonymous questions, and guess who your Santa is.</li>
-      <li>Tag your gift with the <b>codename only</b> and bring it on reveal night!</li>
-    </ol>
+<!-- HUD -->
+<header class="hud" id="hud">
+  <button class="brand" id="brand" type="button" aria-label="Back to the whole village">Codename<span>:</span> Santa</button>
+  <button class="cd-pill" id="cdPill" type="button" aria-label="Open the countdown"><span id="cdShort">--</span><small>to reveal night</small></button>
+</header>
+
+<nav class="dock" id="dock" aria-label="Village">
+  <button data-k="join"><img alt=""><span>Join</span></button>
+  <button data-k="wall"><img alt=""><span>Wish Wall</span></button>
+  <button data-k="family"><img alt=""><span>Family</span></button>
+  <button data-k="mission"><img alt=""><span>Mission</span></button>
+  <button data-k="info"><img alt=""><span>Countdown</span></button>
+</nav>
+
+<aside class="sheet" id="sheet" role="dialog" aria-labelledby="sheetTitle" aria-hidden="true">
+  <div class="sheet-head">
+    <img id="sheetIcon" alt="">
+    <h2 id="sheetTitle" tabindex="-1"></h2>
+    <button class="x" id="sheetClose" type="button" aria-label="Close">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+    </button>
   </div>
-  <p class="foot-link"><a href="admin.html">🛠 Admin</a></p>
-</main>
+  <div class="sheet-body" id="sheetBody"></div>
+</aside>
 
-<script type="module">
-import { rpc, nav, countdown, peso, fmtDate, esc, $ } from './assets/api.js';
-import { houseScene } from './assets/scene.js';
-nav('index.html');
-try { houseScene('home', { intro: true }); } catch (e) { console.warn('3D unavailable', e); }
-
-try {
-  const info = await rpc('public_info');
-  countdown($('#cd'), info.reveal_at);
-  $('#revealWhen').textContent = 'Reveal night: ' + fmtDate(info.reveal_at);
-
-  const closed = info.phase !== 'registration' || new Date(info.reg_close_at) < new Date();
-  const step = {
-    registration: closed
-      ? `<h2>Registration is closed</h2><p class="muted">The draw happens soon. Missed it? Message the admin.</p><a class="btn" href="wall.html">🎁 See the Wishlist Wall</a>`
-      : `<h2>Registration is open!</h2><p class="muted">Join before <b>${fmtDate(info.reg_close_at)}</b>.</p>
-         <div class="btn-row"><a class="btn" href="join.html">📝 Join the exchange</a><a class="btn ghost" href="wall.html">🎁 See the Wall</a></div>`,
-    locked: `<h2>Registration is closed 🔒</h2><p class="muted">The draw is coming. Get ready!</p><a class="btn" href="wall.html">🎁 See the Wishlist Wall</a>`,
-    drawn: `<h2>The draw is done! 🎲</h2><p class="muted">Your secret mission is waiting.</p><a class="btn" href="mission.html">🕵️ Open My Mission</a>`,
-    reveal: `<h2>It's reveal night! ✨</h2><p class="muted">Gather around the TV and bring your gift.</p>`,
-  }[info.phase];
-  $('#stepCard').innerHTML = step;
-
-  const n = info.count, b = info.bought;
-  $('#trackerText').textContent = info.phase === 'drawn' || info.phase === 'reveal'
-    ? `${b} of ${n} gifts are bought and ready.`
-    : `${n} ${n === 1 ? 'person has' : 'people have'} joined so far. Gift tracking starts after the draw.`;
-  $('#trackerBar').style.width = n ? (b / n * 100) + '%' : '0';
-  $('#tracker').innerHTML = Array.from({ length: n }, (_, i) => `<span class="${i < b ? 'on' : ''}">🎁</span>`).join('');
-
-  $('#facts').innerHTML = `
-    <span class="chip gold">💸 Budget ${peso(info.budget_min)} – ${peso(info.budget_max)}</span>
-    <span class="chip">👥 ${n} joined</span>
-    <span class="chip">📝 Join until ${fmtDate(info.reg_close_at)}</span>`;
-  if (info.prize) { $('#prizeBox').classList.remove('hidden'); $('#prize').textContent = info.prize; }
-} catch (e) {
-  $('#stepCard').innerHTML = `<p>⚠️ ${esc(e.message)}</p>`;
-}
-</script>
+<script type="module" src="assets/app.js"></script>
 </body>
 </html>

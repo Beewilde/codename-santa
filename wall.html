@@ -1,40 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Wishlist Wall · Codename: Santa</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎅</text></svg>">
-<link rel="stylesheet" href="assets/style.css">
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
-<style> main { max-width: 1100px; } </style>
-</head>
-<body>
-<main>
-  <div class="scene-gap" style="height:14vh"></div>
-  <section class="board">
-    <h1 class="xmas">The Wish Wall</h1>
-    <p class="sub" id="sub">Every wishlist hangs here under a secret codename. The wishes stay hidden until reveal night!</p>
-    <div class="chips" style="justify-content:center;margin-bottom:22px" id="chips"></div>
-    <div id="tags" class="tags"><div class="spinner"></div></div>
-  </section>
-  <div class="posts"><i></i><i></i></div>
-</main>
-<script type="module">
-import { rpc, nav, toast, esc, peso, $, $$ } from './assets/api.js';
-import { houseScene } from './assets/scene.js';
-nav('wall.html');
-let scene = null; try { scene = houseScene('wall'); } catch (e) { console.warn('3D unavailable', e); }
-const quips = ['🔒 Locked! The wishes unlock on reveal night.', '🤫 Shhh… no peeking!', '🎁 Mystery wishlist. Who could it be?', '🕵️ Start guessing whose tag this is!'];
-try {
-  const [list, info] = await Promise.all([rpc('wall'), rpc('public_info')]);
-  $('#chips').innerHTML = `<span class="chip">🎄 ${list.length} tag${list.length === 1 ? '' : 's'} on the board</span><span class="chip gold">💸 ${peso(info.budget_min)} – ${peso(info.budget_max)}</span>`;
-  // Only codenames are drawn. Wishes are deliberately not rendered.
-  $('#tags').innerHTML = list.length ? list.map((w, i) => `<button class="tag" style="--r:${(Math.random() * 8 - 4).toFixed(1)}deg;--d:${i * 90}ms">${esc(w.codename)}<small>🔒 wishes hidden</small></button>`).join('')
-    : `<div class="card center" style="grid-column:1/-1;background:#fff7e0;color:#3a2a1a">No tags yet. <a href="join.html" style="color:#b3171d">Be the first to join!</a></div>`;
-  $$('.tag').forEach((t, i) => t.onclick = () => { t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake'); scene && scene.pulse(); toast(quips[i % quips.length]); });
-  if (new URLSearchParams(location.search).has('new')) { setTimeout(() => { scene && scene.pulse(); toast('🎉 Your wishlist is pinned to the board!'); }, 1200); history.replaceState(null, '', 'wall.html'); }
-} catch (e) { $('#tags').innerHTML = `<div class="card">⚠️ ${esc(e.message)}</div>`; }
-</script>
-</body>
-</html>
+<html lang="en"><head><meta charset="UTF-8"><title>Codename: Santa</title>
+<meta http-equiv="refresh" content="0; url=index.html#wall">
+<script>location.replace('index.html#wall');</script>
+</head><body><a href="index.html#wall">Open Codename: Santa</a></body></html>
