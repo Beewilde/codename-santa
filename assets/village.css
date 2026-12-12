@@ -172,6 +172,9 @@ input:focus, select:focus { border-color: var(--ink); box-shadow: 0 0 0 3px rgba
 .tag:hover { transform: rotate(0) translateY(-3px); }
 .tag.shake { animation: shake .5s; }
 .tag.new { outline: 3px solid var(--gold); }
+.tag.sealed { cursor: default; background: #fff7e8; box-shadow: inset 0 0 0 4px #fff7e8, inset 0 0 0 7px rgba(212,47,60,.55), 0 6px 14px rgba(24,32,61,.12); }
+.tag.sealed::before { width: 20px; height: 20px; margin-left: -10px; top: 6px; background: radial-gradient(circle, #ffc340 0 28%, #c8202e 32%); }
+.tag.sealed:hover { transform: rotate(var(--r, 0)); }
 @keyframes tagIn { from { opacity: 0; transform: translateY(-30px) rotate(calc(var(--r) * 4)); } }
 @keyframes shake { 20%, 60% { transform: rotate(-6deg); } 40%, 80% { transform: rotate(6deg); } }
 

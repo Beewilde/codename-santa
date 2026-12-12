@@ -23,9 +23,11 @@ async function loadData() {
 }
 const regOpen = () => info && info.phase === 'registration' && new Date(info.reg_close_at) > new Date();
 const drawn = () => info && (info.phase === 'drawn' || info.phase === 'reveal');
+// Sealed wall: while registration is open nobody has a codename yet, so a new tag can't give away who just joined
+const sealed = () => !!info && (info.sealed ?? regOpen());
 function syncVillage() {
   if (!village || !info) return;
-  village.setWall(wall);
+  village.setWall(sealed() ? [] : wall, sealed() ? info.count : null);
   village.setMembers(info.count);
   village.setGifts(drawn() ? info.bought : 0);
   village.hint(regOpen() && !session.get() ? 'join' : info.phase === 'drawn' ? 'mission' : null);
@@ -107,8 +109,9 @@ const RENDER = {
       <h3>How it works</h3>
       <ol class="steps">
         <li><b>Join</b> at the post office with your name, a 4-digit PIN and at least 3 wishes.</li>
-        <li>Your wishlist goes on the <b>Wish Wall</b> under a secret codename. Even you won't know it.</li>
-        <li>After the draw, the <b>igloo</b> shows the codename you're buying for.</li>
+        <li>Your letter stays <b>sealed</b> until registration closes. Then everyone gets a secret codename at the same moment, so nobody can tell who joined when.</li>
+        <li>The <b>Wish Wall</b> only shows codenames. Your wishes are read only by your Santa (and on reveal night).</li>
+        <li>After the draw, the <b>igloo</b> shows the codename you're buying for, their wishes, and your own codename.</li>
         <li>Ask your codename questions anonymously, and guess who your Santa is.</li>
         <li>Tag your gift with the <b>codename only</b> and bring it on reveal night.</li>
       </ol>
@@ -118,10 +121,21 @@ const RENDER = {
   },
 
   wall(el) {
+    if (sealed()) {
+      const n = info.count;
+      el.innerHTML = `
+        <p class="lead">The wall is <b>sealed</b> while people are still joining. On <b>${fmtDate(info.reg_close_at)}</b> everyone gets a secret codename at the same moment, so nobody can tell who joined when.</p>
+        <div class="facts"><div class="fact"><b>${n}</b><span>sealed letter${n === 1 ? '' : 's'}</span></div>
+          <div class="fact"><b>${peso(info.budget_min)} – ${peso(info.budget_max)}</b><span>Gift budget</span></div></div>
+        <div class="tags">${n ? Array.from({ length: Math.min(n, 40) }, (_, i) => `<div class="tag sealed" style="--r:${(Math.random() * 6 - 3).toFixed(1)}deg;--d:${Math.min(i, 14) * 60}ms">Sealed letter<small>Opens when registration closes</small></div>`).join('')
+          : `<div class="box-note" style="grid-column:1/-1">No letters yet. ${regOpen() ? '<button class="btn small" data-go="join">Be the first to join</button>' : ''}</div>`}</div>
+        <p class="foot">Only codenames ever go on this wall. Wishes are read only by your Santa, and by everyone on reveal night.</p>`;
+      return;
+    }
     const quips = ['Locked. The wishes stay hidden until reveal night.', 'No peeking!', 'Mystery wishlist. Who could it be?', 'Start guessing whose tag this is.'];
     const colors = ['#fff9ec', '#ffe9ec', '#e9f3ff', '#eefcf2'];
     el.innerHTML = `
-      <p class="lead">Every wishlist hangs here under a secret codename. Yours is here too, and even you don't know which one.</p>
+      <p class="lead">Everyone's tag hangs here under a secret codename. Open <b>My mission</b> to see which one is yours, and keep it to yourself.</p>
       <div class="facts"><div class="fact"><b>${wall.length}</b><span>tag${wall.length === 1 ? '' : 's'} on the wall</span></div>
         <div class="fact"><b>${info ? `${peso(info.budget_min)} – ${peso(info.budget_max)}` : '—'}</b><span>Gift budget</span></div></div>
       <div class="tags">${wall.length ? wall.map((w, i) => `<button class="tag" style="--r:${(Math.random() * 6 - 3).toFixed(1)}deg;--d:${Math.min(i, 14) * 60}ms;--c:${colors[i % 4]}">${esc(w.codename)}<small>Wishes hidden</small></button>`).join('')
@@ -153,7 +167,7 @@ const RENDER = {
       return;
     }
     el.innerHTML = `
-      <p class="lead">Your wishlist goes on the Wish Wall under a secret codename. Budget is <b>${peso(info.budget_min)} – ${peso(info.budget_max)}</b>. Join before ${fmtDate(info.reg_close_at)}.</p>
+      <p class="lead">Your wishlist stays <b>sealed</b> until registration closes. Then everyone gets a secret codename at once, and only your Santa reads your wishes. Budget is <b>${peso(info.budget_min)} – ${peso(info.budget_max)}</b>. Join before ${fmtDate(info.reg_close_at)}.</p>
       <form id="joinForm" novalidate>
         <label for="jName">Your name <small>(what the family calls you)</small></label>
         <input id="jName" maxlength="40" autocomplete="off" placeholder="e.g. Brian" required>
@@ -187,7 +201,7 @@ const RENDER = {
         await foldAndFly(r.name, wishes);
         await loadData().catch(() => {});
         syncVillage();
-        toast(`Done, ${r.name}! Your wishlist is on the Wish Wall.`);
+        toast(sealed() ? `Done, ${r.name}! Your letter is sealed on the Wish Wall.` : `Done, ${r.name}! Your wishlist is on the Wish Wall.`);
         go('wall');
       } catch (e) {
         toast(e.message, 'err'); btn.disabled = false; btn.textContent = 'Send my wishlist';
@@ -307,7 +321,9 @@ async function renderMission(el) {
   const target = m.phase === 'drawn' && m.target;
   el.innerHTML = `
     <div class="row" style="justify-content:space-between"><p class="lead" style="margin:0">Hi <b>${esc(m.me.name)}</b>.</p><button class="btn ghost small" id="mOut">Log out</button></div>
-    ${!m.drawn ? `<div class="box-note gold"><h3>Waiting for the draw</h3><p style="margin:0">Your mission appears here once the admin runs the draw. Your wishlist is already on the Wish Wall.</p></div>` : ''}
+    ${m.sealed ? `<div class="box-note"><h3>Your codename: sealed 🔒</h3><p style="margin:0">Everyone gets their codename at the same moment when registration closes (${fmtDate(info.reg_close_at)}). Check back then.</p></div>`
+      : m.my_codename ? `<div class="box-note gold"><div style="font-size:13px;font-weight:700;color:var(--ink2)">Your secret codename</div><div class="target" style="color:var(--ink)">${esc(m.my_codename)}</div><p style="margin:0">Your gift will arrive tagged with this name. <b>Keep it to yourself</b>, or your Santa's surprise is spoiled.</p></div>` : ''}
+    ${!m.drawn ? `<div class="box-note gold"><h3>Waiting for the draw</h3><p style="margin:0">Your mission appears here once the admin runs the draw.</p></div>` : ''}
     ${m.phase === 'reveal' ? `<div class="box-note gold"><h3>It's reveal night!</h3><p style="margin:0">Everything happens on the TV now. Bring your gift.</p></div>` : ''}
     ${target ? `
       <div class="box-note ink">

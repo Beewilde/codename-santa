@@ -124,13 +124,15 @@ function makePost() {
   return g;
 }
 
-function drawBoard(canvas, list = [], loading = false) {
+// sealed = number of sealed letters while registration is open (no codenames yet), or null
+function drawBoard(canvas, list = [], loading = false, sealed = null) {
   const x = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
   x.fillStyle = '#c99a62'; x.fillRect(0, 0, W, H);
   for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(${90 + (i % 50)},${55 + (i % 30)},25,${0.08 + (i % 7) * 0.02})`; x.fillRect(hash(i, 1, 2) * W, hash(2, i, 1) * H, 3, 3); }
   x.fillStyle = '#18203d'; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.font = '800 64px "Bricolage Grotesque", system-ui, sans-serif'; x.fillText('Wish Wall', W / 2, 58);
   if (loading) return;
+  if (sealed != null) { drawSealed(x, W, H, sealed); return; }
   if (!list.length) { x.font = '600 40px "Bricolage Grotesque", system-ui, sans-serif'; x.fillText('No wishlists yet', W / 2, H / 2 + 20); return; }
   const show = list.slice(0, 12), cols = 4, cw = (W - 60) / cols, ch = 150;
   show.forEach((w, i) => {
@@ -145,6 +147,26 @@ function drawBoard(canvas, list = [], loading = false) {
     x.restore();
   });
   if (list.length > 12) { x.font = '700 30px "Bricolage Grotesque", system-ui, sans-serif'; x.fillText(`+${list.length - 12} more`, W - 120, H - 30); }
+}
+// While registration is open the board only shows sealed envelopes, never codenames
+function drawSealed(x, W, H, n) {
+  x.font = '600 30px "Bricolage Grotesque", system-ui, sans-serif'; x.fillStyle = '#3a2a1a';
+  x.fillText(n ? `${n} sealed letter${n === 1 ? '' : 's'} · codenames go up when registration closes` : 'Sealed until registration closes', W / 2, 112);
+  const show = Math.min(n, 12), cols = 4, cw = (W - 60) / cols, ch = 150;
+  for (let i = 0; i < show; i++) {
+    const cx = 30 + cw * (i % cols) + cw / 2, cy = 215 + ch * Math.floor(i / cols), w = cw - 44, h = 100;
+    x.save(); x.translate(cx, cy); x.rotate((hash(i, 5, 3) - 0.5) * 0.14);
+    x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(-w / 2 + 6, -h / 2 + 6, w, h);
+    x.fillStyle = '#fff7e8'; x.fillRect(-w / 2, -h / 2, w, h);
+    x.lineWidth = 6; x.setLineDash([14, 10]); x.strokeStyle = '#d42f3c'; x.strokeRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6);
+    x.setLineDash([]); x.lineWidth = 3; x.strokeStyle = '#c9b48a';
+    x.beginPath(); x.moveTo(-w / 2 + 6, -h / 2 + 6); x.lineTo(0, 8); x.lineTo(w / 2 - 6, -h / 2 + 6); x.stroke();
+    x.fillStyle = '#c8202e'; x.beginPath(); x.arc(0, 8, 17, 0, 7); x.fill();
+    x.fillStyle = '#ffc340'; x.beginPath();
+    for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, r = k % 2 ? 4.5 : 11; x.lineTo(Math.cos(a) * r, 8 + Math.sin(a) * r); }
+    x.fill(); x.restore();
+  }
+  if (n > 12) { x.font = '700 30px "Bricolage Grotesque", system-ui, sans-serif'; x.fillStyle = '#18203d'; x.fillText(`+${n - 12} more`, W - 120, H - 30); }
 }
 function makeBoard() {
   const g = new THREE.Group();
@@ -379,8 +401,8 @@ export async function createVillage({ canvas, labelsEl, onSelect, labels }) {
       giftGroup.add(G); pops.push({ obj: G, t0: performance.now() + i * 80 }); G.scale.setScalar(0.001);
     }
   }
-  function setWall(list) { const b = spots.wall.group.userData; b.list = list; drawBoard(b.canvas, list); b.tex.needsUpdate = true; }
-  document.fonts && document.fonts.ready.then(() => { const b = spots.wall.group.userData; drawBoard(b.canvas, b.list || [], !b.list); b.tex.needsUpdate = true; });
+  function setWall(list, sealed = null) { const b = spots.wall.group.userData; b.list = list; b.sealed = sealed; drawBoard(b.canvas, list, false, sealed); b.tex.needsUpdate = true; }
+  document.fonts && document.fonts.ready.then(() => { const b = spots.wall.group.userData; drawBoard(b.canvas, b.list || [], !b.list, b.sealed); b.tex.needsUpdate = true; });
 
   // ----- particles: sparkles, snow puffs (additive points) -----
   const PMAX = 700;
