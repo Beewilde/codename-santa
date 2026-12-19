@@ -63,6 +63,11 @@
   #wishCard .lbl { font-size: 1.2vw; text-transform: uppercase; letter-spacing: .3vw; color: var(--muted); margin-bottom: 1.4vh; }
   .wish { display: flex; gap: 1.2vw; align-items: baseline; font-size: 2.3vw; font-weight: 600; margin: 1.6vh 0; line-height: 1.5; }
   .wish .no { color: var(--gold); font-size: 1.8vw; flex: none; width: 2.2vw; }
+  /* longer wishlists (up to 20): two columns; renderWishes() shrinks the text until every wish fits */
+  #wishes.many { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2vw; font-size: 1.6vw; }
+  #wishes.many .wish { font-size: 1em; margin: .45em 0; line-height: 1.3; gap: .5em; }
+  #wishes.many .wish .no { font-size: .8em; width: 1.7em; }
+  #wishes.many .wish .txt { column-gap: .45em; row-gap: 0; }
   .wish .txt { display: flex; flex-wrap: wrap; column-gap: 1.1vw; row-gap: .4vh; }
   .wd { display: inline-flex; white-space: nowrap; }
   .ch { display: inline-block; min-width: .62em; text-align: center; opacity: 0; transform: translateY(-30px); transition: opacity .35s, transform .45s cubic-bezier(.2, 1.4, .4, 1); }
@@ -555,6 +560,8 @@ function blankify(text) {
   return chars.map((c, i) => ({ c, hidden: hide.has(i) }));
 }
 function renderWishes(wishes) {
+  $('#wishes').classList.toggle('many', wishes.length > 7);
+  $('#wishes').style.fontSize = '';
   $('#wishes').innerHTML = wishes.map((w, wi) => {
     const parts = blankify(w.text);
     const words = []; let curW = [];
@@ -563,6 +570,15 @@ function renderWishes(wishes) {
     return `<div class="wish"><span class="no">${wi + 1}.</span><span class="txt">${words.map((wd) => `<span class="wd">${wd.map((p) =>
       `<span class="ch ${p.hidden ? 'blank' : ''}" data-c="${escH(p.c)}">${p.hidden ? '&nbsp;' : escH(p.c)}</span>`).join('')}</span>`).join('')}</span></div>`;
   }).join('');
+  fitWishes();
+}
+// shrink the wishlist text (never below ~0.8vw) until it fits inside the card
+function fitWishes() {
+  const card = $('#wishCard'), box = $('#wishes');
+  if (!box.classList.contains('many')) return;
+  let px = parseFloat(getComputedStyle(box).fontSize);
+  const min = innerWidth * .008;
+  while (card.scrollHeight > card.clientHeight + 1 && px > min) { px *= .93; box.style.fontSize = px + 'px'; }
 }
 
 function clearTiles() { tiles.splice(0).forEach((m) => scene.remove(m)); }

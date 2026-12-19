@@ -4,7 +4,7 @@ Read this first. It is the full picture of the project as of **2026-12-13**, wri
 conversation can continue without the old one. Keep it up to date when something important changes.
 
 ## What this is
-A family **Secret Santa** website. Everyone joins with a name, a 4-digit PIN and 3–7 wishes.
+A family **Secret Santa** website. Everyone joins with a name, a 4-digit PIN and 3–20 wishes.
 A draw makes one secret loop (each person buys for exactly one other). Nobody knows who their
 Santa is until **reveal night**, which plays as a 3D show on the TV.
 
@@ -50,6 +50,7 @@ Santa is until **reveal night**, which plays as a 3D show on the TV.
 | `reveal.html` | Reveal Stage for the TV, self-contained (fire letters, slot reel, burning decoy tiles, name rising from flames). `reveal.html?demo=1` = fake family, saves nothing |
 | `join.html`, `wall.html`, `mission.html`, `admin.html` | Old links; they just redirect to `index.html#<panel>` |
 | `supabase/2026-12-13-sealed-wall.sql` | Database update already applied on 2026-12-13 |
+| `supabase/2026-12-19-wish-limit-20.sql` | Raises the max wishes in `_register` from 7 to 20. **Not yet run** |
 
 Static site, no build step, no npm. three.js 0.170.0 comes from jsDelivr through the import map in
 `index.html`; bloom post-processing is imported dynamically (falls back to no bloom).

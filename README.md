@@ -6,7 +6,7 @@ Everything for the family happens on **one page** (`index.html`): a low-poly 3D 
 
 | Tap this in the village | What opens |
 |---|---|
-| 📮 Post office | Join: name, 4-digit PIN, 3–7 wishes |
+| 📮 Post office | Join: name, 4-digit PIN, 3–20 wishes |
 | ⛄ Snowman (or `index.html#admin`) | Admin: phase buttons with a 3D draw show, step guide, people list (away / reset PIN / remove), register someone, dates/budget/prize, Reveal Stage links |
 | 🪧 Notice board | Wish Wall: every codename tag, no names |
 | 🏠 House | Family: who has joined (one lantern each) and the gift tracker |

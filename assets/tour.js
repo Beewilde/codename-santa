@@ -15,7 +15,7 @@ function steps(info, { regOpen, joined }) {
     { key: null, emoji: '🎄', title: 'Welcome to Codename: Santa',
       text: `This is our family's <b>Secret Santa</b>, set in a little snowy village. Everyone buys a gift for <b>one</b> secret person, and nobody finds out who their Santa is until reveal night.<br><br>Here's how it works. It takes about a minute.` },
     { key: 'join', emoji: '📮', title: 'Join at the Post Office',
-      text: `Tap the post office and type your <b>name</b>, pick a <b>4-digit PIN</b> and add <b>3 to 7 wishes</b>. Your PIN is your key, so keep it to yourself.<br><span class="tour-meta">Registration closes ${esc(closes)}</span>` },
+      text: `Tap the post office and type your <b>name</b>, pick a <b>4-digit PIN</b> and add <b>3 to 20 wishes</b>. Your PIN is your key, so keep it to yourself.<br><span class="tour-meta">Registration closes ${esc(closes)}</span>` },
     { key: 'wall', emoji: '🪧', title: 'Sealed on the Wish Wall',
       text: `Your letter stays <b>sealed</b> while people are still joining. When registration closes, everyone gets a random <b>codename</b> (like "Snowy Penguin") at the same moment, so nobody can tell who joined when.<br>The wall only shows codenames. Your <b>wishes stay private</b>: only your Santa reads them.` },
     { key: 'family', emoji: '🏠', title: "See who's joining",

@@ -102,7 +102,7 @@ export function snow() {
 
 // Editable wishlist widget used on Join, Mission and Admin pages
 export function wishEditor(container, initial = []) {
-  const MAX = 7, MIN = 3;
+  const MAX = 20, MIN = 3;
   const rows = initial.length ? initial.map((w) => ({ ...w })) : [{}, {}, {}];
   while (rows.length < MIN) rows.push({});
   const render = () => {
@@ -110,7 +110,7 @@ export function wishEditor(container, initial = []) {
       <div class="wish-row">
         <span class="wish-num">${i + 1}</span>
         <div class="wish-fields">
-          <input class="w-text" maxlength="120" placeholder="${['e.g. Pink tumbler', 'e.g. Healthy sa body', 'e.g. Wireless earbuds', 'Another wish', 'Another wish', 'Another wish', 'Another wish'][i]}" value="${esc(w.text || '')}">
+          <input class="w-text" maxlength="120" placeholder="${['e.g. Pink tumbler', 'e.g. Healthy sa body', 'e.g. Wireless earbuds', 'Another wish'][i] || 'Another wish'}" value="${esc(w.text || '')}">
           <input class="w-link" maxlength="500" placeholder="Product link (optional)" value="${esc(w.link || '')}">
         </div>
         ${rows.length > MIN ? `<button type="button" class="icon-btn w-del" data-i="${i}" title="Remove">✕</button>` : ''}

@@ -176,7 +176,7 @@ const RENDER = {
           <div><label for="jPin2">PIN again</label><input id="jPin2" class="pin" inputmode="numeric" pattern="\\d{4}" maxlength="4" placeholder="••••" autocomplete="off" required></div>
         </div>
         <p class="hint">You'll use the PIN to open your mission. Don't share it.</p>
-        <h3>Your wishlist <small style="font-weight:400;color:var(--ink2)">(3 to 7 wishes)</small></h3>
+        <h3>Your wishlist <small style="font-weight:400;color:var(--ink2)">(3 to 20 wishes)</small></h3>
         <p class="hint" style="margin:-4px 0 10px">Try not to make it too obvious it's you.</p>
         <div id="jWishes"></div>
         <button class="btn block" id="jSend" type="submit" style="margin-top:16px">Send my wishlist</button>
